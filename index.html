@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="format-detection" content="telephone=no" />
+  <meta name="theme-color" content="#06101a" />
+  <title>无尽之海·深渊纪元</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- 顶部状态与倒计时栏 -->
+    <header id="top-bar">
+      <div class="top-left">
+        <span id="zone-badge" class="badge badge-zone">CN-37 · 开荒期</span>
+        <span id="time-weather" class="time-text">第1天 08:00 · 多云</span>
+      </div>
+      <div class="top-right">
+        <span id="protect-pill" class="badge badge-protect">保护期 72h</span>
+        <span id="disaster-pill" class="badge badge-warn">天灾 14天</span>
+        <button id="btn-settings" class="icon-btn" aria-label="设置与存档" title="设置与存档">⚙</button>
+      </div>
+    </header>
+
+    <!-- 动态海面与木筏可视化舞台 -->
+    <section id="sea-stage">
+      <canvas id="sea-canvas"></canvas>
+      <div class="stage-hud-top">
+        <div id="raft-hud" class="hud-chip">Lv.1 拼接木筏 · 耐久 100/100 · 防御 100/100</div>
+        <div id="engine-hud" class="hud-chip hud-mode">本地引擎</div>
+      </div>
+      <div class="stage-hud-bottom">
+        <div id="loc-hud" class="loc-chip">📍 初始孤立海域（视野内无其他幸存者）</div>
+        <div id="sea-quick-targets" class="quick-targets"></div>
+      </div>
+    </section>
+
+    <!-- 生存六维与货币紧凑条 -->
+    <section id="survival-strip">
+      <div class="stat-mini">
+        <div class="stat-label"><span>生命</span><strong id="val-hp">100/100</strong></div>
+        <div class="bar-bg"><div id="bar-hp" class="bar-fill fill-hp" style="width:100%"></div></div>
+      </div>
+      <div class="stat-mini">
+        <div class="stat-label"><span>饱腹</span><strong id="val-hunger">80/100</strong></div>
+        <div class="bar-bg"><div id="bar-hunger" class="bar-fill fill-hunger" style="width:80%"></div></div>
+      </div>
+      <div class="stat-mini">
+        <div class="stat-label"><span>饮水</span><strong id="val-thirst">90/100</strong></div>
+        <div class="bar-bg"><div id="bar-thirst" class="bar-fill fill-thirst" style="width:90%"></div></div>
+      </div>
+      <div class="stat-mini">
+        <div class="stat-label"><span>体力</span><strong id="val-stamina">90/110</strong></div>
+        <div class="bar-bg"><div id="bar-stamina" class="bar-fill fill-stamina" style="width:82%"></div></div>
+      </div>
+      <div class="stat-mini">
+        <div class="stat-label"><span>精神</span><strong id="val-sanity">80/100</strong></div>
+        <div class="bar-bg"><div id="bar-sanity" class="bar-fill fill-sanity" style="width:80%"></div></div>
+      </div>
+      <div class="stat-meta-row">
+        <span id="val-temp" class="meta-tag">🌡 体温: 正常</span>
+        <span id="val-coins" class="meta-tag">🪙 0 海洋币</span>
+        <span id="val-credit" class="meta-tag">⚖ 信誉: 100/100</span>
+      </div>
+    </section>
+
+    <!-- 主内容滚动视口 -->
+    <main id="main-view">
+      <!-- Tab 1: 航志（核心剧情、行动选项、频道预览） -->
+      <section id="tab-story" class="tab-pane active">
+        <div class="pane-toolbar">
+          <span class="section-title">深海意志 · 播报终端</span>
+          <div class="toolbar-actions">
+            <button id="btn-share-card" class="mini-btn">战报卡片</button>
+            <button id="btn-raw-toggle" class="mini-btn">标准文本格式</button>
+          </div>
+        </div>
+
+        <!-- 原始固定格式输出框（切换显示） -->
+        <pre id="raw-format-box" class="raw-code-block hidden"></pre>
+
+        <!-- 沉浸式剧情卡片流 -->
+        <div id="story-feed" class="story-feed"></div>
+
+        <!-- 排行榜变动提示框 -->
+        <div id="rank-alert-box" class="rank-alert-card"></div>
+
+        <!-- 行动选择区 -->
+        <div id="action-box" class="action-card">
+          <div class="action-header">
+            <span>行动选项</span>
+            <span id="action-cost-hint" class="hint-text">所有行为均遵循深渊铁则</span>
+          </div>
+          <div id="options-list" class="options-list"></div>
+
+          <div class="free-action-area">
+            <div class="free-label">[D] 自由行动（支持任意探索/制作/互动/呼叫系统指令）</div>
+            <div id="free-chips" class="free-chips">
+              <button type="button" class="chip-btn" data-cmd="静坐观察海面与夜空10分钟">静坐听海</button>
+              <button type="button" class="chip-btn" data-cmd="在木筏上进行日常体能训练">日常训练</button>
+              <button type="button" class="chip-btn" data-cmd="在空白日记本上记录今天的遭遇">写日记</button>
+              <button type="button" class="chip-btn" data-cmd="在木筏上休息2小时恢复体力">小憩恢复</button>
+              <button type="button" class="chip-btn" data-cmd="呼叫深海意志查询付费服务">呼叫深海意志</button>
+            </div>
+            <div class="free-input-row">
+              <input id="free-input" type="text" maxlength="120" placeholder="输入你的自由行动，如：安装淡水收集器 / 俯卧撑..." />
+              <button id="btn-free-act" type="button" class="primary-btn">执行</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 公共频道实时摘要 -->
+        <div class="channel-preview-card">
+          <div class="card-head">
+            <span>海域公共频道 · 实时声呐</span>
+            <button id="btn-goto-channel" type="button" class="text-link">发言 / 查看全部 ›</button>
+          </div>
+          <div id="channel-mini-list" class="channel-list"></div>
+        </div>
+      </section>
+
+      <!-- Tab 2: 角色与背包 -->
+      <section id="tab-status" class="tab-pane">
+        <div id="character-detail-box"></div>
+        <div class="panel-card">
+          <div class="card-head">
+            <span>背包物资</span>
+            <span id="bag-count-hint" class="hint-text">注意生鲜腐败与海怪肉变异时限</span>
+          </div>
+          <div id="bag-list" class="bag-grid"></div>
+        </div>
+      </section>
+
+      <!-- Tab 3: 载具与蓝图建造 -->
+      <section id="tab-craft" class="tab-pane">
+        <div id="vehicle-detail-box"></div>
+        <div class="panel-card">
+          <div class="card-head">
+            <span>蓝图制造与设施建造</span>
+            <span id="craft-bonus-hint" class="hint-text">智力加成制造速度</span>
+          </div>
+          <div id="craft-categories" class="sub-tabs">
+            <button type="button" class="sub-tab active" data-cat="all">全部</button>
+            <button type="button" class="sub-tab" data-cat="facility">载具设施</button>
+            <button type="button" class="sub-tab" data-cat="tool">工具武器</button>
+            <button type="button" class="sub-tab" data-cat="food">食物防腐</button>
+          </div>
+          <div id="craft-list" class="craft-list"></div>
+        </div>
+      </section>
+
+      <!-- Tab 4: 海域探索与据点交互 -->
+      <section id="tab-world" class="tab-pane">
+        <div id="world-current-box"></div>
+        <div id="station-interact-box"></div>
+        <div id="world-locations-box"></div>
+      </section>
+
+      <!-- Tab 5: 公共频道、七大排行榜、系统有偿服务 -->
+      <section id="tab-social" class="tab-pane">
+        <div class="sub-tabs" id="social-subtabs">
+          <button type="button" class="sub-tab active" data-sub="channel">公共频道</button>
+          <button type="button" class="sub-tab" data-sub="ranks">七大榜单</button>
+          <button type="button" class="sub-tab" data-sub="system">深海有偿服务</button>
+        </div>
+        <div id="social-channel-view">
+          <div class="panel-card">
+            <div class="card-head">
+              <span>跨海域公共频道</span>
+              <span id="chat-quota-hint" class="hint-text">今日免费: 3/3</span>
+            </div>
+            <div class="chat-privacy-bar">
+              <label for="chat-privacy-select">发言身份：</label>
+              <select id="chat-privacy-select">
+                <option value="anon">基础匿名（幸存者#随机编号）</option>
+                <option value="real">实名公开（金色边框 · 公开激励）</option>
+                <option value="card">完全匿名（需消耗匿名卡）</option>
+              </select>
+            </div>
+            <div id="channel-full-list" class="channel-list channel-list-tall"></div>
+            <div class="free-input-row" style="margin-top:10px;">
+              <input id="channel-input" type="text" maxlength="200" placeholder="向全区幸存者发送消息（上限200字）..." />
+              <button id="btn-send-chat" type="button" class="primary-btn">发送</button>
+            </div>
+          </div>
+        </div>
+        <div id="social-ranks-view" class="hidden"></div>
+        <div id="social-system-view" class="hidden"></div>
+      </section>
+    </main>
+
+    <!-- 底部单手触控导航栏 -->
+    <nav id="bottom-nav">
+      <button type="button" class="nav-item active" data-tab="tab-story">
+        <span class="nav-icon">📜</span>
+        <span class="nav-text">航志</span>
+      </button>
+      <button type="button" class="nav-item" data-tab="tab-status">
+        <span class="nav-icon">🎒</span>
+        <span class="nav-text">角色/背包</span>
+        <span id="dot-status" class="nav-dot hidden"></span>
+      </button>
+      <button type="button" class="nav-item" data-tab="tab-craft">
+        <span class="nav-icon">⛵</span>
+        <span class="nav-text">载具/建造</span>
+        <span id="dot-craft" class="nav-dot hidden"></span>
+      </button>
+      <button type="button" class="nav-item" data-tab="tab-world">
+        <span class="nav-icon">🧭</span>
+        <span class="nav-text">海域/据点</span>
+        <span id="dot-world" class="nav-dot hidden"></span>
+      </button>
+      <button type="button" class="nav-item" data-tab="tab-social">
+        <span class="nav-icon">📡</span>
+        <span class="nav-text">频道/榜单</span>
+        <span id="dot-social" class="nav-dot hidden"></span>
+      </button>
+    </nav>
+
+    <!-- 通用弹窗层（设置/AI配置/存档/特殊奇遇结算） -->
+    <div id="modal-overlay" class="modal-overlay hidden">
+      <div class="modal-card">
+        <div class="modal-head">
+          <h3 id="modal-title">系统面板</h3>
+          <button id="modal-close" type="button" class="icon-btn">✕</button>
+        </div>
+        <div id="modal-body" class="modal-body"></div>
+      </div>
+    </div>
+
+    <!-- 轻提示容器 -->
+    <div id="toast-container" class="toast-container"></div>
+  </div>
+
+  <script src="js/data.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/ai.js"></script>
+  <script src="js/canvas.js"></script>
+  <script src="js/ui.js"></script>
+</body>
+</html>
